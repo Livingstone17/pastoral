@@ -78,6 +78,15 @@ A progressive web app for church leaders — sermon preparation, pastoral care, 
 - **Home overview** — see the next open follow-ups on the dashboard
 - **Device notifications** — optional reminders while the app is open; permission is managed in Settings
 
+### 🎙️ Voice Capture
+
+- **Global microphone action** — start a capture from anywhere in the signed-in app
+- **Live dictation** — speak, review, and edit the browser-generated transcript before saving
+- **Flexible destinations** — create a private note, a contact-linked follow-up, or a calendar event
+- **Review details** — choose contacts, due times, event type, and location before saving
+- **Browser support** — falls back to editable text when live speech recognition is unavailable
+- **Privacy notice** — speech recognition is provided by the browser and may use its speech service
+
 ### ⚙️ Settings
 
 - **Dark Mode** — toggle between light and dark themes; warm dark palette with full token-based re-theming
@@ -168,6 +177,7 @@ src/
 │   ├── Auth.tsx         # Login / signup screen
 │   ├── Home.tsx         # Dashboard with Quick Add, VOTD, schedule, notes
 │   ├── FollowUps.tsx    # Linked pastoral follow-ups and reminders
+│   ├── VoiceCapture.tsx # Global dictation capture and save routing
 │   ├── Calendar.tsx     # Event calendar view
 │   ├── Bible.tsx        # Full Bible reader with Strong's
 │   ├── BibleSheet.tsx   # Fullscreen Bible overlay

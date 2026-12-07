@@ -13,6 +13,7 @@ import More, { type MoreSection } from './components/More';
 import BottomNav from './components/BottomNav';
 import { subscribeToBibleRef } from './services/bible/bible.service';
 import { useFollowUpReminders } from './hooks/useFollowUpReminders';
+import VoiceCapture from './components/VoiceCapture';
 
 type Tab = 'home' | 'calendar' | 'bible' | 'messages' | 'more';
 
@@ -103,6 +104,7 @@ function AppInner() {
       <BottomNav active={tab} onChange={handleTabChange} />
       <BibleHost />
       <BibleSheet open={!!bibleRef} reference={bibleRef} onClose={() => setBibleRef(null)} />
+      <VoiceCapture />
     </div>
   );
 }
