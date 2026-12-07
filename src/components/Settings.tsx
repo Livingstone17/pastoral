@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useStore } from '../store';
 import type { FontSize } from '../types';
 
@@ -14,7 +15,34 @@ interface Props {
 }
 
 export default function Settings({ onBack }: Props) {
-  const { fontSize, setFontSize, darkMode, setDarkMode, autoDarkMode, setAutoDarkMode } = useStore();
+  const {
+    fontSize,
+    setFontSize,
+    darkMode,
+    setDarkMode,
+    autoDarkMode,
+    setAutoDarkMode,
+    followUpNotificationsEnabled,
+    setFollowUpNotificationsEnabled,
+  } = useStore();
+  const [reminderError, setReminderError] = useState('');
+
+  async function handleFollowUpNotificationsToggle() {
+    setReminderError('');
+    try {
+      const enabled = await setFollowUpNotificationsEnabled(!followUpNotificationsEnabled);
+      if (!enabled) {
+        setReminderError(
+          typeof Notification === 'undefined'
+            ? 'This browser does not support device notifications.'
+            : 'Notifications are blocked. Allow them in your browser or device settings, then try again.',
+        );
+      }
+    } catch (error) {
+      console.error('Unable to enable follow-up notifications:', error);
+      setReminderError('Could not update notification permission. Please try again.');
+    }
+  }
 
   function handleAutoDarkToggle() {
     if (!autoDarkMode) {
@@ -130,6 +158,39 @@ export default function Settings({ onBack }: Props) {
               />
             </span>
           </button>
+        </div>
+
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-ink">
+          Reminders
+        </p>
+        <div className="mb-6 rounded-2xl border border-warm-border bg-white shadow-sm">
+          <button
+            onClick={handleFollowUpNotificationsToggle}
+            role="switch"
+            aria-checked={followUpNotificationsEnabled}
+            className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-sand/30"
+          >
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-ink">Follow-up notifications</span>
+              <span className="block text-xs text-muted-ink">
+                Device alerts while Pastoral is open
+              </span>
+            </span>
+            <span
+              className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${
+                followUpNotificationsEnabled ? 'bg-bark' : 'border border-warm-border bg-sand'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                  followUpNotificationsEnabled ? 'translate-x-5' : 'translate-x-0.5'
+                }`}
+              />
+            </span>
+          </button>
+          {reminderError && (
+            <p role="alert" className="px-4 pb-4 text-xs text-red-700">{reminderError}</p>
+          )}
         </div>
 
         {/* Text Size */}

@@ -12,6 +12,7 @@ export type EventType =
 export type NoteType = 'sermon_prep' | 'personal' | 'counseling' | 'study';
 export type MessageStatus = 'draft' | 'delivered' | 'archived';
 export type RelationshipType = 'congregant' | 'colleague' | 'venue';
+export type FollowUpStatus = 'open' | 'completed';
 
 export interface CalendarEvent {
   id: string;
@@ -71,6 +72,20 @@ export interface Contact {
   email?: string;
   notes?: string;
   tags: string[];
+}
+
+export interface FollowUp {
+  id: string;
+  title: string;
+  notes?: string;
+  contactId: string;
+  eventId?: string;
+  dueAt: string;
+  reminderLeadMinutes: number | null;
+  reminderSentFor?: string;
+  status: FollowUpStatus;
+  createdAt: string;
+  completedAt?: string;
 }
 
 export interface User {

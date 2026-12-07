@@ -12,15 +12,29 @@ import Messages from './components/Messages';
 import More, { type MoreSection } from './components/More';
 import BottomNav from './components/BottomNav';
 import { subscribeToBibleRef } from './services/bible/bible.service';
+import { useFollowUpReminders } from './hooks/useFollowUpReminders';
 
 type Tab = 'home' | 'calendar' | 'bible' | 'messages' | 'more';
 
 function AppInner() {
-  const { user, authLoading, autoDarkMode, setDarkMode } = useStore();
+  const {
+    user,
+    authLoading,
+    autoDarkMode,
+    setDarkMode,
+    followUps,
+    followUpNotificationsEnabled,
+    updateFollowUp,
+  } = useStore();
 
   const handleDark = useCallback(() => setDarkMode(true), [setDarkMode]);
   const handleLight = useCallback(() => setDarkMode(false), [setDarkMode]);
   useAutoDarkMode({ enabled: autoDarkMode, onDark: handleDark, onLight: handleLight });
+  useFollowUpReminders(
+    followUps,
+    !!user && followUpNotificationsEnabled,
+    updateFollowUp,
+  );
   const [tab, setTab] = useState<Tab>('home');
   const [moreSection, setMoreSection] = useState<MoreSection>('menu');
   // Bumped to remount the More tab (back to its menu) when the nav "More"
@@ -65,9 +79,11 @@ function AppInner() {
   }
 
   // Home's "All notes →" shortcut deep-links into More > Notes.
-  function handleHomeNavigate(next: 'home' | 'calendar' | 'notes' | 'messages') {
+  function handleHomeNavigate(next: 'home' | 'calendar' | 'notes' | 'messages' | 'follow-ups') {
     if (next === 'notes') {
       openMore('notes');
+    } else if (next === 'follow-ups') {
+      openMore('follow-ups');
     } else {
       handleTabChange(next as Tab);
     }

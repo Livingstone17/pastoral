@@ -15,14 +15,14 @@ import MessageSheet from './MessageSheet';
 import ScriptureChip from './ScriptureChip';
 import VerseOfDay from './VerseOfDay';
 
-type Tab = 'home' | 'calendar' | 'notes' | 'messages';
+type Tab = 'home' | 'calendar' | 'notes' | 'messages' | 'follow-ups';
 
 interface Props {
   onNavigate: (tab: Tab) => void;
 }
 
 export default function Home({ onNavigate }: Props) {
-  const { user, events, notes, messages, logout } = useStore();
+  const { user, events, notes, messages, contacts, followUps, updateFollowUp, logout } = useStore();
   const today = new Date();
   const todayEvents = getEventsForDay(events, today);
   const recentNotes = [...notes]
@@ -31,6 +31,10 @@ export default function Home({ onNavigate }: Props) {
   const upcomingEvents = events
     .filter((e) => new Date(e.startTime) > today)
     .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
+    .slice(0, 3);
+  const upcomingFollowUps = followUps
+    .filter((followUp) => followUp.status === 'open')
+    .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime())
     .slice(0, 3);
 
   const [eventSheet, setEventSheet] = useState(false);
@@ -106,6 +110,16 @@ export default function Home({ onNavigate }: Props) {
                 ),
                 action: () => setMessageSheet(true),
               },
+              {
+                label: 'Follow-up',
+                icon: (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M8 12l2.5 2.5L16 9" />
+                  </svg>
+                ),
+                action: () => onNavigate('follow-ups'),
+              },
             ].map((item) => (
               <button
                 key={item.label}
@@ -123,6 +137,67 @@ export default function Home({ onNavigate }: Props) {
         <div className="mt-5 px-5">
           <VerseOfDay onOpenBible={(ref) => window.dispatchEvent(new CustomEvent('pastoral:open-bible', { detail: { ref } }))} />
         </div>
+
+        <section className="mt-6 px-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-serif text-base font-semibold text-ink">Pastoral Follow-ups</h2>
+            <button
+              onClick={() => onNavigate('follow-ups')}
+              className="text-xs font-medium text-bark-light"
+            >
+              View all →
+            </button>
+          </div>
+          {upcomingFollowUps.length === 0 ? (
+            <div className="rounded-2xl border border-warm-border bg-white px-5 py-5 text-center">
+              <p className="text-sm italic text-muted-ink">No open follow-ups</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {upcomingFollowUps.map((followUp) => {
+                const contact = contacts.find((item) => item.id === followUp.contactId);
+                const dueDate = new Date(followUp.dueAt);
+                const overdue = dueDate.getTime() < Date.now();
+                const dueDay = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate()).getTime();
+                const today = new Date();
+                const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+                const tomorrowStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).getTime();
+                const dayLabel = dueDay === todayStart
+                  ? 'Today'
+                  : dueDay === tomorrowStart
+                    ? 'Tomorrow'
+                    : dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                const timeLabel = dueDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+                return (
+                  <div
+                    key={followUp.id}
+                    className="flex items-center gap-3 rounded-2xl border border-warm-border bg-white px-4 py-3"
+                  >
+                    <button
+                      onClick={() => updateFollowUp({
+                        ...followUp,
+                        status: 'completed',
+                        completedAt: new Date().toISOString(),
+                      })}
+                      aria-label={`Complete ${followUp.title}`}
+                      className="h-5 w-5 shrink-0 rounded-full border border-warm-border"
+                    />
+                    <button
+                      onClick={() => onNavigate('follow-ups')}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <span className="block truncate text-sm font-medium text-ink">{followUp.title}</span>
+                      <span className="block truncate text-xs text-muted-ink">{contact?.name ?? 'Contact unavailable'}</span>
+                    </button>
+                    <span className={`shrink-0 text-[0.65rem] font-medium ${overdue ? 'text-red-700' : 'text-muted-ink'}`}>
+                      {overdue ? 'Overdue' : `${dayLabel} · ${timeLabel}`}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
         {/* Today's Schedule */}
         <section className="mt-6 px-5">

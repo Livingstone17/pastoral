@@ -3,8 +3,9 @@ import Notes from './Notes';
 import Contacts from './Contacts';
 import Settings from './Settings';
 import ReadingPlans from './ReadingPlans';
+import FollowUps from './FollowUps';
 
-export type MoreSection = 'menu' | 'notes' | 'contacts' | 'reading-plans' | 'settings';
+export type MoreSection = 'menu' | 'notes' | 'contacts' | 'reading-plans' | 'follow-ups' | 'settings';
 
 interface Props {
   /** Section to show on mount (used for deep-links into the More tab). */
@@ -55,6 +56,17 @@ const MENU_ITEMS: {
     ),
   },
   {
+    id: 'follow-ups',
+    label: 'Follow-ups',
+    subtitle: 'Pastoral care reminders and next steps',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+    ),
+  },
+  {
     id: 'settings',
     label: 'Settings',
     subtitle: 'Text size and app preferences',
@@ -72,6 +84,7 @@ export default function More({ initialSection = 'menu' }: Props) {
 
   if (section === 'notes') return <Notes onBack={() => setSection('menu')} />;
   if (section === 'contacts') return <Contacts onBack={() => setSection('menu')} />;
+  if (section === 'follow-ups') return <FollowUps onBack={() => setSection('menu')} />;
   if (section === 'reading-plans') return <ReadingPlans onBack={() => setSection('menu')} onOpenBible={(ref) => {
     // Navigate to Bible tab with the reference
     window.dispatchEvent(new CustomEvent('pastoral:open-bible', { detail: { ref } }));

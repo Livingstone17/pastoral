@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-import type { User, CalendarEvent, Note, Message, Series, Contact, FontSize } from './types';
+import type { User, CalendarEvent, Note, Message, Series, Contact, FollowUp, FontSize } from './types';
 import { SEED_EVENTS, SEED_NOTES, SEED_MESSAGES, SEED_SERIES, SEED_CONTACTS } from './seed';
 import { auth, db } from './firebase';
 import {
@@ -61,6 +61,9 @@ interface StoreCtx {
   messages: Message[];
   series: Series[];
   contacts: Contact[];
+  followUps: FollowUp[];
+  followUpNotificationsEnabled: boolean;
+  setFollowUpNotificationsEnabled: (enabled: boolean) => Promise<boolean>;
   fontSize: FontSize;
   setFontSize: (size: FontSize) => void;
   darkMode: boolean;
@@ -82,6 +85,9 @@ interface StoreCtx {
   addContact: (c: Omit<Contact, 'id'>) => void;
   updateContact: (c: Contact) => void;
   deleteContact: (id: string) => void;
+  addFollowUp: (followUp: Omit<FollowUp, 'id' | 'createdAt'>) => void;
+  updateFollowUp: (followUp: FollowUp) => void;
+  deleteFollowUp: (id: string) => void;
 }
 
 // Apply the saved text-size preference before first paint (module scope runs
@@ -125,6 +131,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [contacts, setContacts] = useState<Contact[]>(() =>
     load('shepherd_contacts', SEED_CONTACTS),
   );
+  const [followUps, setFollowUps] = useState<FollowUp[]>(() => load('shepherd_follow_ups', []));
+  const [followUpNotificationsEnabled, setFollowUpNotificationsEnabledState] = useState<boolean>(
+    () => load('shepherd_follow_up_notifications', false),
+  );
   const [fontSize, setFontSizeState] = useState<FontSize>(initialFontSize);
   const [darkMode, setDarkModeState] = useState<boolean>(initialDarkMode);
   const [autoDarkMode, setAutoDarkModeState] = useState<boolean>(() =>
@@ -167,6 +177,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     save('shepherd_messages', messages);
   }, [messages]);
+  useEffect(() => {
+    save('shepherd_follow_ups', followUps);
+  }, [followUps]);
+  useEffect(() => {
+    save('shepherd_follow_up_notifications', followUpNotificationsEnabled);
+  }, [followUpNotificationsEnabled]);
 
   // Text-size preference: persist on this device and apply to the root
   // element so every rem-based text utility scales app-wide.
@@ -200,6 +216,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setMessages([]);
     setSeries([]);
     setContacts([]);
+    setFollowUps([]);
 
     try {
       const eventsQ = query(collection(db, 'events'), where('userId', '==', user.id));
@@ -267,12 +284,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         () => { },
       );
 
+      const followUpsQ = query(collection(db, 'followUps'), where('userId', '==', user.id));
+      const unsubFollowUps = onSnapshot(
+        followUpsQ,
+        (snap: QuerySnapshot<DocumentData>) => {
+          const list: FollowUp[] = snap.docs.map(
+            (d: QueryDocumentSnapshot<DocumentData>) =>
+              ({ ...(d.data() as FollowUp), id: d.id }),
+          );
+          setFollowUps(list);
+        },
+        (error) => {
+          if (import.meta.env.DEV) console.error('Firestore followUps subscription error:', error.message);
+        },
+      );
+
       return () => {
         unsubEvents();
         unsubNotes();
         unsubMessages();
         unsubSeries();
         unsubContacts();
+        unsubFollowUps();
       };
     } catch {
       // Fallback to local state if Firestore is unavailable
@@ -365,6 +398,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setMessages([]);
     setSeries([]);
     setContacts([]);
+    setFollowUps([]);
 
     const newUser: User = {
       id: uid(),
@@ -388,6 +422,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const STORAGE_KEYS = [
       'shepherd_user', 'shepherd_events', 'shepherd_notes',
       'shepherd_messages', 'shepherd_series', 'shepherd_contacts',
+      'shepherd_follow_ups',
       'shepherd_reading_plans',
     ];
     STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
@@ -398,6 +433,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setMessages(SEED_MESSAGES);
     setSeries(SEED_SERIES);
     setContacts(SEED_CONTACTS);
+    setFollowUps([]);
   };
 
   const addEvent = (e: Omit<CalendarEvent, 'id'>) => {
@@ -519,6 +555,53 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const addFollowUp = (followUp: Omit<FollowUp, 'id' | 'createdAt'>) => {
+    const id = uid();
+    const item: FollowUp = { ...followUp, id, createdAt: new Date().toISOString() };
+    setFollowUps((prev) => [...prev, item]);
+    if (user && auth.app.options.apiKey !== 'demo-api-key') {
+      setDoc(doc(db, 'followUps', id), cleanDoc({ ...item, userId: user.id })).catch((err) => {
+        if (import.meta.env.DEV) console.error('Firestore addFollowUp error:', err instanceof Error ? err.message : 'Unknown error');
+      });
+    }
+  };
+
+  const updateFollowUp = (followUp: FollowUp) => {
+    setFollowUps((prev) => prev.map((item) => (item.id === followUp.id ? followUp : item)));
+    if (user && auth.app.options.apiKey !== 'demo-api-key') {
+      setDoc(
+        doc(db, 'followUps', followUp.id),
+        cleanDoc({ ...followUp, userId: user.id }),
+      ).catch((err) => {
+        if (import.meta.env.DEV) console.error('Firestore updateFollowUp error:', err instanceof Error ? err.message : 'Unknown error');
+      });
+    }
+  };
+
+  const deleteFollowUp = (id: string) => {
+    setFollowUps((prev) => prev.filter((followUp) => followUp.id !== id));
+    if (user && auth.app.options.apiKey !== 'demo-api-key') {
+      deleteDoc(doc(db, 'followUps', id)).catch((err) => {
+        if (import.meta.env.DEV) console.error('Firestore deleteFollowUp error:', err instanceof Error ? err.message : 'Unknown error');
+      });
+    }
+  };
+
+  const setFollowUpNotificationsEnabled = async (enabled: boolean): Promise<boolean> => {
+    if (!enabled) {
+      setFollowUpNotificationsEnabledState(false);
+      return true;
+    }
+    if (typeof Notification === 'undefined') return false;
+    const permission =
+      Notification.permission === 'default'
+        ? await Notification.requestPermission()
+        : Notification.permission;
+    if (permission !== 'granted') return false;
+    setFollowUpNotificationsEnabledState(true);
+    return true;
+  };
+
   const setFontSize = (size: FontSize) => setFontSizeState(size);
   const setDarkMode = (on: boolean) => setDarkModeState(on);
   const setAutoDarkMode = (on: boolean) => setAutoDarkModeState(on);
@@ -533,6 +616,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         messages,
         series,
         contacts,
+        followUps,
+        followUpNotificationsEnabled,
+        setFollowUpNotificationsEnabled,
         fontSize,
         setFontSize,
         darkMode,
@@ -554,6 +640,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         addContact,
         updateContact,
         deleteContact,
+        addFollowUp,
+        updateFollowUp,
+        deleteFollowUp,
       }}
     >
       {children}

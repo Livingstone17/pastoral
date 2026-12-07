@@ -70,6 +70,14 @@ A progressive web app for church leaders — sermon preparation, pastoral care, 
 - **Search** — filter contacts by name
 - **Contact details** — phone, email, notes, and tags per contact
 
+### 🤝 Pastoral Follow-ups
+
+- **Linked follow-ups** — assign each next step to a contact and optionally a related event
+- **Due dates** — schedule follow-ups and choose a reminder at the due time or up to a day ahead
+- **Follow-up list** — review open or completed care tasks, edit them, snooze for a day, or mark complete
+- **Home overview** — see the next open follow-ups on the dashboard
+- **Device notifications** — optional reminders while the app is open; permission is managed in Settings
+
 ### ⚙️ Settings
 
 - **Dark Mode** — toggle between light and dark themes; warm dark palette with full token-based re-theming
@@ -159,6 +167,7 @@ src/
 ├── components/          # React UI components
 │   ├── Auth.tsx         # Login / signup screen
 │   ├── Home.tsx         # Dashboard with Quick Add, VOTD, schedule, notes
+│   ├── FollowUps.tsx    # Linked pastoral follow-ups and reminders
 │   ├── Calendar.tsx     # Event calendar view
 │   ├── Bible.tsx        # Full Bible reader with Strong's
 │   ├── BibleSheet.tsx   # Fullscreen Bible overlay
@@ -170,8 +179,8 @@ src/
 │   ├── NoteViewSheet.tsx # Read-only note view
 │   ├── Contacts.tsx     # Contact list with search
 │   ├── ContactSheet.tsx # Contact editor
-│   ├── More.tsx         # More menu (Notes, Contacts, Plans, Settings)
-│   ├── Settings.tsx     # Appearance & text size settings
+│   ├── More.tsx         # More menu (Notes, Contacts, Follow-ups, Plans, Settings)
+│   ├── Settings.tsx     # Appearance, reminders, and text size settings
 │   ├── ReadingPlans.tsx # Bible reading plans with progress
 │   ├── VerseOfDay.tsx   # Daily verse widget
 │   ├── StrongsSheet.tsx # Strong's definition popup
@@ -181,7 +190,7 @@ src/
 │   └── BottomNav.tsx    # Tab bar (Home, Calendar, Bible, Sermons, More)
 ├── services/bible/      # Bible data service (fetch, cache, validate)
 ├── data/                # Static data (reading plans, verse of the day)
-├── hooks/               # React hooks (auto dark mode, online status)
+├── hooks/               # React hooks (auto dark mode, online status, follow-up reminders)
 ├── utils.ts             # Date formatting, greeting, helpers
 ├── types.ts             # TypeScript interfaces and color maps
 ├── store.tsx            # Global state (React Context + localStorage)
